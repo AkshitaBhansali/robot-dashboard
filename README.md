@@ -2,7 +2,7 @@
 
 A full-stack pipeline that captures robot interaction events (voice commands, gestures, wake-word triggers), stores them in MongoDB, exposes usage and quality metrics through a REST API, and visualises them in a live React dashboard.
 
-![Dashboard](docs/dashboard.png)
+![Dashboard](docs/Dashboard.png)
 
 ## Project Structure
 
