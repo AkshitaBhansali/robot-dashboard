@@ -273,10 +273,10 @@ function Content({ m, q }) {
             <AreaChart data={latency}>
               <CartesianGrid stroke="var(--line)" vertical={false} />
               <XAxis
-                dataKey="range"
+                dataKey="time"
                 tick={tick}
                 tickLine={false}
-                interval={0}
+                minTickGap={24}
                 axisLine={{ stroke: "var(--line)" }}
               />
               <YAxis
