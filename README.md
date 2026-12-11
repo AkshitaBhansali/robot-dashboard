@@ -166,7 +166,7 @@ Results on 503 labelled sessions (52 simulated anomalies):
 
 | Model            | Precision | Recall | F1   | PR-AUC |
 | ---------------- | --------- | ------ | ---- | ------ |
-| Isolation Forest | 0.78      | 0.75   | 0.76 | 0.84   |
+| Isolation Forest | 0.74      | 0.77   | 0.75 | 0.84   |
 | AdaBoost         | 0.94      | 0.96   | 0.95 | 0.95   |
 | XGBoost          | 0.91      | 0.94   | 0.92 | 0.96   |
 
