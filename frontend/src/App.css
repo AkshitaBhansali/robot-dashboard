@@ -306,3 +306,27 @@ h2 {
     animation: none;
   }
 }
+
+.table-wrap {
+  overflow-x: auto;
+}
+table.anom {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+table.anom th,
+table.anom td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+table.anom th {
+  color: var(--mute);
+  font-weight: 500;
+}
+table.anom td:nth-child(3) {
+  color: var(--bad);
+  font-weight: 600;
+}

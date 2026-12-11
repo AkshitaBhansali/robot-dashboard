@@ -8,3 +8,4 @@ async function get(path) {
 
 export const fetchMetrics = () => get("/api/metrics");
 export const fetchQuality = () => get("/api/quality");
+export const fetchAnomalies = () => get("/api/anomalies");

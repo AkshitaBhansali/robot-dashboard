@@ -1,3 +1,6 @@
+import csv
+import os
+import sys
 import requests
 import random
 import time
@@ -70,6 +73,30 @@ def generate_session_id():
 def clip(value, lo, hi):
     return max(lo, min(hi, value))
 
+ANOMALY_RATE  = 0.08
+ANOMALY_KINDS = ["slow", "low_confidence", "failure_burst"]
+FAST          = "--fast" in sys.argv
+LABEL_FILE    = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ml", "labels.csv")
+
+def arg_value(flag, default=None):
+    if flag in sys.argv:
+        return int(sys.argv[sys.argv.index(flag) + 1])
+    return default
+
+def nap(lo, hi):
+    """Sleep a random time; --fast makes it 20x shorter."""
+    time.sleep(random.uniform(lo, hi) / (20 if FAST else 1))
+
+def log_label(session_id, anomaly):
+    """Ground truth for evaluation only. Never used as a model feature."""
+    os.makedirs(os.path.dirname(LABEL_FILE), exist_ok=True)
+    new_file = not os.path.exists(LABEL_FILE)
+    with open(LABEL_FILE, "a", newline="") as f:
+        w = csv.writer(f)
+        if new_file:
+            w.writerow(["session_id", "is_anomaly", "kind"])
+        w.writerow([session_id, int(anomaly is not None), anomaly or ""])
+
 # ── Session calls ──────────────────────────────────────────────────────────────
 
 def start_session(session_id, user_id):
@@ -100,9 +127,14 @@ def end_session(session_id, end_reason):
 
 # ── Event builder ──────────────────────────────────────────────────────────────
 
-def build_event(session_id, event_type):
+def build_event(session_id, event_type, anomaly=None):
     success          = random.random() > 0.10
     confidence_score = clip(round(random.gauss(0.80, 0.12), 2), 0.0, 1.0)
+
+    if anomaly == "low_confidence":
+        confidence_score = clip(round(random.gauss(0.50, 0.12), 2), 0.0, 1.0)
+    elif anomaly == "failure_burst":
+        success = random.random() > 0.55
 
     # Low confidence events are more likely to fail
     if confidence_score < 0.60:
@@ -135,6 +167,11 @@ def build_event(session_id, event_type):
                                  )[0],
     }
 
+    if anomaly == "slow":
+        event["processing_latency_ms"] = max(100, int(random.gauss(2400, 500)))
+    elif anomaly == "low_confidence":
+        event["noise_level"] = random.choices(["low", "medium", "high"], weights=[10, 30, 60])[0]
+        event["retry_count"] = random.choices([0, 1, 2], weights=[40, 35, 25])[0]
     # ── wake_word ──────────────────────────────────────────
     if event_type == "wake_word":
         event["wake_word"]             = random.choice(["Hey Robot", "OK Robot", "Robot wake up"])
@@ -167,8 +204,8 @@ def build_event(session_id, event_type):
 
 # ── Send one event ─────────────────────────────────────────────────────────────
 
-def send_event(session_id, event_type):
-    event = build_event(session_id, event_type)
+def send_event(session_id, event_type, anomaly=None):
+    event = build_event(session_id, event_type, anomaly)
     try:
         res    = requests.post(f"{BASE_URL}/events", json=event)
         status = "OK  " if event["success"] else "FAIL"
@@ -189,20 +226,22 @@ def send_event(session_id, event_type):
 def run_session():
     session_id = generate_session_id()
     user_id    = random.choice(USER_IDS)
+    anomaly    = random.choice(ANOMALY_KINDS) if random.random() < ANOMALY_RATE else None
 
     if not start_session(session_id, user_id):
         return
+    log_label(session_id, anomaly)
 
     end_reason = "robot_ended"   # used if interrupted
     try:
-        send_event(session_id, "wake_word")
-        time.sleep(random.uniform(0.3, 0.7))
+        send_event(session_id, "wake_word", anomaly)
+        nap(0.3, 0.7)
 
         num_events = random.randint(5, 15)
         for _ in range(num_events):
             event_type = random.choices(["voice_command", "gesture"], weights=[70, 30])[0]
-            send_event(session_id, event_type)
-            time.sleep(random.uniform(0.5, 1.5))
+            send_event(session_id, event_type, anomaly)
+            nap(0.5, 1.5)
 
         end_reason = random.choices(
             ["user_ended", "timeout", "error", "robot_ended"],
@@ -214,15 +253,16 @@ def run_session():
 # ── Main loop ──────────────────────────────────────────────────────────────────
 
 def main():
+    limit = arg_value("--sessions")
     print("=" * 60)
     print("  Robot Simulator — press Ctrl+C to stop")
     print("=" * 60)
+    done = 0
     try:
-        while True:
+        while limit is None or done < limit:
             run_session()
-            gap = random.uniform(2, 5)
-            print(f"Waiting {gap:.1f}s before next session...\n")
-            time.sleep(gap)
+            done += 1
+            nap(2, 5)
     except KeyboardInterrupt:
         print("\nSimulator stopped.")
 

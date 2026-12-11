@@ -16,7 +16,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { fetchMetrics, fetchQuality } from "./api";
+import { fetchMetrics, fetchQuality, fetchAnomalies } from "./api";
 import { useLiveData } from "./useLiveData";
 
 const num = (v) => (v === null || v === undefined || v === "" ? 0 : Number(v));
@@ -111,6 +111,53 @@ function Skeleton() {
         ))}
       </div>
     </>
+  );
+}
+
+
+function AnomalyPanel() {
+  // Scores only change when ml/train.py is re-run, so poll slowly
+  const a = useLiveData(fetchAnomalies, 30000);
+  if (!a.data) return null;
+  const { totalScored, flaggedCount, flaggedRate, topAnomalies } = a.data;
+
+  return (
+    <Panel
+      title="Anomalous sessions"
+      hint={`${flaggedCount} of ${totalScored} sessions flagged (${flaggedRate}%) by Isolation Forest. Top 10 by anomaly score, from the last training run.`}
+      empty={!totalScored}
+    >
+      <div className="table-wrap">
+        <table className="anom">
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>User</th>
+              <th>Score</th>
+              <th>Events</th>
+              <th>Confidence</th>
+              <th>Success</th>
+              <th>Latency</th>
+              <th>Retries</th>
+            </tr>
+          </thead>
+          <tbody>
+            {topAnomalies.map((s) => (
+              <tr key={s.session_id}>
+                <td>{s.session_id}</td>
+                <td>{s.user_id}</td>
+                <td>{s.anomaly_score}</td>
+                <td>{s.total_events}</td>
+                <td>{s.avg_confidence}</td>
+                <td>{s.success_rate}%</td>
+                <td>{s.avg_latency} ms</td>
+                <td>{s.retry_count_total}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
   );
 }
 
@@ -436,6 +483,9 @@ function Content({ m, q }) {
             </BarChart>
           </ResponsiveContainer>
         </Panel>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <AnomalyPanel />
+          </div>
       </div>
     </>
   );

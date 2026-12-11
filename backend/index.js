@@ -3,10 +3,12 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 require("dotenv").config();
 
+
 const eventsRouter = require("./routes/events");
 const sessionsRouter = require("./routes/sessions");
 const metricsRouter = require("./routes/metrics");
 const qualityRouter = require("./routes/quality");
+const anomaliesRouter = require("./routes/anomalies");
 
 const app = express();
 app.use(cors());
@@ -26,6 +28,7 @@ app.use("/api/events", eventsRouter);
 app.use("/api/sessions", sessionsRouter);
 app.use("/api/metrics", metricsRouter);
 app.use("/api/quality", qualityRouter);
+app.use("/api/anomalies", anomaliesRouter);
 
 const PORT = process.env.PORT;
 app.listen(PORT, () => {

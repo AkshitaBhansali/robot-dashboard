@@ -1,0 +1,4 @@
+Labelled sessions: 503 (52 simulated anomalies)
+IsolationForest  precision=0.78 recall=0.75 F1=0.76 PR-AUC=0.84
+AdaBoost         precision=0.94 recall=0.96 F1=0.95 PR-AUC=0.95
+XGBoost          precision=0.91 recall=0.94 F1=0.92 PR-AUC=0.96
